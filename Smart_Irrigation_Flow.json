@@ -1,0 +1,424 @@
+[
+    {
+        "id": "d450577c19156839",
+        "type": "tab",
+        "label": "Smart Irrigation with ThingsBoard and ML",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "aba833ba5a30998c",
+        "type": "inject",
+        "z": "d450577c19156839",
+        "name": "Déclencher à intervalle",
+        "props": [],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.2",
+        "topic": "",
+        "x": 190,
+        "y": 320,
+        "wires": [
+            [
+                "6ce1cb7e2951971a",
+                "eb31c1a495c0981f",
+                "82be038c452a8085"
+            ]
+        ]
+    },
+    {
+        "id": "6ce1cb7e2951971a",
+        "type": "function",
+        "z": "d450577c19156839",
+        "name": "Générer données aléatoires",
+        "func": "// Generate random SoilMoisture\nmsg.payload = {\n    moisture: parseFloat((Math.random() * (1020 - 0) + 0).toFixed(1)) // Random float between 0 and 100\n};\n\n// // Set the topic to \"SoilMoisture\"\nmsg.topic = \"moisture\";\n\n// Return the message\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 380,
+        "wires": [
+            [
+                "85a532d489d92206",
+                "69c0fb3aa08d3cdd",
+                "89d681d04d580a97"
+            ]
+        ]
+    },
+    {
+        "id": "eb31c1a495c0981f",
+        "type": "function",
+        "z": "d450577c19156839",
+        "name": "Générer données aléatoires",
+        "func": "// Generate random Temperature\nmsg.payload = {\n    temp: parseFloat((Math.random() * (40 - 10) + 10).toFixed(1)) // Random float between 10 and 40\n};\n\n//// Set the topic to \"Temperature\"\nmsg.topic = \"temp\";\n\n// Return the message\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 560,
+        "wires": [
+            [
+                "85a532d489d92206",
+                "4d3191484cc7f8be"
+            ]
+        ]
+    },
+    {
+        "id": "b425ac5fdf5f52e9",
+        "type": "http request",
+        "z": "d450577c19156839",
+        "name": "ML Prediction API",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://localhost:5000/predict",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [
+            {
+                "keyType": "other",
+                "keyValue": "Content-Type",
+                "valueType": "other",
+                "valueValue": "application/json"
+            }
+        ],
+        "x": 1070,
+        "y": 540,
+        "wires": [
+            [
+                "f12bdcd536212789"
+            ]
+        ]
+    },
+    {
+        "id": "f12bdcd536212789",
+        "type": "function",
+        "z": "d450577c19156839",
+        "name": "function 2",
+        "func": "// Extract the prediction from the HTTP response\nvar prediction = msg.payload.pump;\nvar moistureValue =  msg.payload.moisture;\nvar tempValue =  msg.payload.temp;\n\nvar pumpStatus = (prediction === 1) ? \"Must Be Irrigated\" : \"Must Not Be Irrigated\";\nmsg.payload = {\n    crop: msg.crop,          \n    moisture: moistureValue,  \n    temp: tempValue,          \n    pump: pumpStatus         \n};\n\nmsg.topic = \"v1/devices/me/telemetry\";\n\nmsg.payload = JSON.stringify(msg.payload);\n\n// Return the message\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1260,
+        "y": 560,
+        "wires": [
+            [
+                "4e38c517c66cd0ec",
+                "f645e777f315a234"
+            ]
+        ]
+    },
+    {
+        "id": "4e38c517c66cd0ec",
+        "type": "mqtt out",
+        "z": "d450577c19156839",
+        "name": "Envoyer à ThingsBoard",
+        "topic": "v1/devices/me/telemetry",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "aace6b182fac8732",
+        "x": 1490,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "85a532d489d92206",
+        "type": "join",
+        "z": "d450577c19156839",
+        "name": "Attributes Joiner",
+        "mode": "custom",
+        "build": "object",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": true,
+        "accumulate": true,
+        "timeout": "0.2",
+        "count": "3",
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "",
+        "reduceFixup": "",
+        "x": 850,
+        "y": 320,
+        "wires": [
+            [
+                "b425ac5fdf5f52e9",
+                "d48f4c96cc94257d"
+            ]
+        ]
+    },
+    {
+        "id": "69c0fb3aa08d3cdd",
+        "type": "debug",
+        "z": "d450577c19156839",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "82be038c452a8085",
+        "type": "function",
+        "z": "d450577c19156839",
+        "name": "Générer données aléatoires",
+        "func": "msg.crop = \"cotton\"; // Hardcoded or dynamic value\nmsg.topic = \"crop\"; // Set the topic to \"crop\"\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 280,
+        "wires": [
+            [
+                "85a532d489d92206"
+            ]
+        ]
+    },
+    {
+        "id": "0c132b98459e6ac4",
+        "type": "ui_chart",
+        "z": "d450577c19156839",
+        "name": "",
+        "group": "e2872b0320bc78a7",
+        "order": 0,
+        "width": "0",
+        "height": "0",
+        "label": "Moisture Over Time",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "auto",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "1000",
+        "removeOlder": "1",
+        "removeOlderPoints": "1000",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1350,
+        "y": 700,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "115b354a6eadec43",
+        "type": "ui_chart",
+        "z": "d450577c19156839",
+        "name": "",
+        "group": "e2872b0320bc78a7",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "label": "Temperature Over Time",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "auto",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "50",
+        "removeOlder": 1,
+        "removeOlderPoints": "1000",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 890,
+        "y": 700,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "d48f4c96cc94257d",
+        "type": "function",
+        "z": "d450577c19156839",
+        "name": "function 3",
+        "func": "// Extract the moisture and temp values from the nested objects\nvar moistureValue = msg.payload.moisture.moisture || msg.payload.moisture;\nvar tempValue = msg.payload.temp.temp || msg.payload.temp;\n\n// Format the data for the Chart Nodes\nmsg.payload = {\n    moisture: moistureValue, /// Send moisture value\n    temp: tempValue          // Send temperature value\n};\n\n// Return the message\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1120,
+        "y": 380,
+        "wires": [
+            [
+                "f12bdcd536212789"
+            ]
+        ]
+    },
+    {
+        "id": "f645e777f315a234",
+        "type": "debug",
+        "z": "d450577c19156839",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1480,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "89d681d04d580a97",
+        "type": "function",
+        "z": "d450577c19156839",
+        "name": "function 4",
+        "func": "\n// Extract the moisture value\nvar moistureValue = msg.payload.moisture;\n\n// Format the data for the Chart Node\nmsg.payload = moistureValue; // Send the numeric value directly\n\n// Return the message\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 780,
+        "y": 520,
+        "wires": [
+            [
+                "0c132b98459e6ac4"
+            ]
+        ]
+    },
+    {
+        "id": "4d3191484cc7f8be",
+        "type": "function",
+        "z": "d450577c19156839",
+        "name": "function 5",
+        "func": "\n// Extract the moisture value\nvar tempValue = msg.payload.temp;\n\n// Format the data for the Chart Node\nmsg.payload = tempValue; // Send the numeric value directly\n\n// Return the message\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 760,
+        "y": 640,
+        "wires": [
+            [
+                "115b354a6eadec43"
+            ]
+        ]
+    },
+    {
+        "id": "aace6b182fac8732",
+        "type": "mqtt-broker",
+        "name": "ThingsBoard",
+        "broker": "eu.thingsboard.cloud",
+        "port": "1883",
+        "tls": "",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "compatmode": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "e2872b0320bc78a7",
+        "type": "ui_group",
+        "name": "Default",
+        "tab": "53d82ed52399e657",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "53d82ed52399e657",
+        "type": "ui_tab",
+        "name": "Home",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    }
+]
